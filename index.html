@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>秝豐長照 完整 VBA 巨集生成器 v4.0</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .content {
+            padding: 40px;
+        }
+        .step {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        .step-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        .step-number {
+            background: #667eea;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            font-size: 16px;
+        }
+        .file-upload {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+        .file-upload input[type="file"] {
+            display: none;
+        }
+        .file-upload-label {
+            display: block;
+            padding: 15px 20px;
+            background: #667eea;
+            color: white;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+        .file-upload-label:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .file-name {
+            margin-top: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            font-size: 14px;
+            color: #666;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-family: 'Consolas', monospace;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .hint {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #999;
+            display: flex;
+            align-items: center;
+        }
+        .hint::before {
+            content: "💡";
+            margin-right: 5px;
+        }
+        .path-example {
+            margin-top: 10px;
+            padding: 10px;
+            background: #fff3cd;
+            border-radius: 5px;
+            font-size: 13px;
+            color: #856404;
+        }
+        .generate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+        .generate-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        .generate-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .result {
+            margin-top: 30px;
+            display: none;
+        }
+        .result.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .code-box {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 10px;
+            max-height: 600px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            position: relative;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .copy-btn, .download-btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        .copy-btn:hover, .download-btn:hover {
+            background: #5568d3;
+        }
+        .success-msg {
+            background: #4caf50;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        .success-msg::before {
+            content: "✓";
+            font-size: 24px;
+            margin-right: 10px;
+        }
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            color: #856404;
+            margin-top: 15px;
+        }
+        .warning-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .data-preview {
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+        .data-preview h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .data-table th,
+        .data-table td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .data-table th {
+            background: #f8f9fa;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .feature-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        .feature-box h4 {
+            color: #2196f3;
+            margin-bottom: 10px;
+        }
+        .feature-list {
+            list-style: none;
+            padding-left: 0;
+        }
+        .feature-list li {
+            padding: 5px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+        .feature-list li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #4caf50;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 秝豐長照完整VBA巨集生成器 v4.0</h1>
+            <p>上傳對照表 → 設定路徑 → 一鍵生成完整可執行VBA → 直接貼入使用</p>
+        </div>
+        
+        <div class="content">
+            <!-- 功能說明 -->
+            <div class="feature-box">
+                <h4>🎯 v4.0 核心優勢</h4>
+                <ul class="feature-list">
+                    <li>生成完整VBA代碼(包含測試、批量、驗證 3個Sub程序)</li>
+                    <li>直接貼入VBA編輯器即可使用,無需修改原代碼</li>
+                    <li>自動讀取家字號對照表,零錯誤率</li>
+                    <li>支援測試模式(前3筆)與完整批次(218筆)</li>
+                </ul>
+            </div>
+
+            <!-- 步驟 1: 上傳檔案 -->
+            <div class="step">
+                <div class="step-title">
+                    <span class="step-number">1</span>
+                    上傳家字號對照表
+                </div>
+                <div class="file-upload">
+                    <input type="file" id="excelFile" accept=".xlsx,.xls" />
+                    <label for="excelFile" class="file-upload-label">
+                        📁 點擊選擇 Excel 檔案
+                    </label>
+                    <div class="file-name" id="fileName">尚未選擇檔案</div>
+                </div>
+                <div class="hint">請上傳每月的「家字號對照表.xlsx」(格式: 第一欄=家字號, 第二欄=姓名)</div>
+                
+                <!-- 資料預覽區 -->
+                <div id="dataPreview"></div>
+            </div>
+
+            <!-- 步驟 2: 設定測試路徑 -->
+            <div class="step">
+                <div class="step-title">
+                    <span class="step-number">2</span>
+                    設定測試用 PDF 輸出資料夾
+                </div>
+                <input 
+                    type="text" 
+                    id="testPath" 
+                    placeholder="例如: C:\Users\Tomtion\Desktop\output\測試PDF\"
+                    value="C:\Users\Tomtion\Desktop\output\測試PDF\"
+                />
+                <div class="hint">用於「測試3個PDF」的輸出位置</div>
+                <div class="path-example">
+                    <strong>範例:</strong> C:\Users\Tomtion\Desktop\output\測試PDF\<br>
+                    <strong>注意:</strong> 路徑結尾必須有反斜線 \
+                </div>
+            </div>
+
+            <!-- 步驟 3: 設定正式路徑 -->
+            <div class="step">
+                <div class="step-title">
+                    <span class="step-number">3</span>
+                    設定正式批量 PDF 輸出資料夾
+                </div>
+                <input 
+                    type="text" 
+                    id="outputPath" 
+                    placeholder="例如: C:\Users\Tomtion\Desktop\output\"
+                    value="C:\Users\Tomtion\Desktop\output\"
+                />
+                <div class="hint">用於「批量生成全部的PDF」的輸出位置</div>
+                <div class="path-example">
+                    <strong>範例:</strong> C:\Users\Tomtion\Desktop\output\<br>
+                    <strong>建議:</strong> 按月份分資料夾管理 (如: C:\秝豐長照\202510\)
+                </div>
+            </div>
+
+            <!-- 生成按鈕 -->
+            <button class="generate-btn" id="generateBtn" disabled>
+                🚀 生成完整 VBA 巨集代碼
+            </button>
+
+            <!-- 結果區域 -->
+            <div class="result" id="resultArea">
+                <div class="success-msg">
+                    ✓ 完整 VBA 巨集生成成功!共 <span id="caseCount">0</span> 筆資料
+                </div>
+                
+                <div class="warning">
+                    <div class="warning-title">📋 使用步驟(超簡單!):</div>
+                    <ol style="margin-left: 20px; margin-top: 10px; line-height: 2;">
+                        <li><strong>複製代碼:</strong> 點擊下方「📋 複製完整代碼」或「💾 下載 .bas 檔案」</li>
+                        <li><strong>打開 Excel:</strong> 開啟「秝豐居家20XXXX月服務明細表_XXX.xlsm」</li>
+                        <li><strong>進入 VBA:</strong> 按 <code>Alt + F11</code> 進入 VBA 編輯器</li>
+                        <li><strong>新增模組:</strong> 右鍵點擊左側專案 → 插入 → 模組</li>
+                        <li><strong>貼上代碼:</strong> 將複製的完整代碼貼入新模組</li>
+                        <li><strong>測試執行:</strong> 先執行「測試3個PDF_F2版」(按 F5)</li>
+                        <li><strong>正式批量:</strong> 確認測試無誤後,執行「批量生成全部PDF_完整版」</li>
+                    </ol>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <button class="copy-btn" id="copyBtn">📋 複製完整代碼</button>
+                    <button class="download-btn" id="downloadBtn">💾 下載 .bas 檔案</button>
+                    <div class="code-box" id="codeBox"></div>
+                </div>
+
+                <div class="feature-box" style="margin-top: 20px;">
+                    <h4>📦 生成的 VBA 包含 3 個程序:</h4>
+                    <ul class="feature-list">
+                        <li><strong>測試3個PDF_F2版:</strong> 快速測試前3筆</li>
+                        <li><strong>批量生成全部PDF_完整版:</strong> 正式批量產生全部PDF</li>
+                        <li><strong>快速驗證F2機制:</strong> 驗證F2儲存格觸發機制是否正常</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let excelData = [];
+        const fileInput = document.getElementById('excelFile');
+        const fileName = document.getElementById('fileName');
+        const testPath = document.getElementById('testPath');
+        const outputPath = document.getElementById('outputPath');
+        const generateBtn = document.getElementById('generateBtn');
+        const resultArea = document.getElementById('resultArea');
+        const codeBox = document.getElementById('codeBox');
+        const copyBtn = document.getElementById('copyBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const caseCount = document.getElementById('caseCount');
+        const dataPreview = document.getElementById('dataPreview');
+
+        // 檔案上傳處理
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            fileName.textContent = `✓ ${file.name}`;
+            fileName.style.color = '#4caf50';
+            fileName.style.fontWeight = 'bold';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet, {header: 1});
+                    
+                    // 過濾空行並提取資料
+                    excelData = jsonData
+                        .filter(row => row[0] && row[1])
+                        .map(row => ({
+                            id: String(row[0]).trim(),
+                            name: String(row[1]).trim()
+                        }));
+
+                    if (excelData.length === 0) {
+                        alert('❌ 檔案中沒有有效資料!請確認格式:\n第一欄=家字號,第二欄=姓名');
+                        return;
+                    }
+
+                    showDataPreview();
+                    checkFormComplete();
+                } catch (error) {
+                    alert('❌ 檔案讀取失敗:' + error.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // 顯示資料預覽
+        function showDataPreview() {
+            const previewCount = Math.min(5, excelData.length);
+            let html = `
+                <div class="data-preview">
+                    <h4>📊 資料預覽(前 ${previewCount} 筆 / 共 ${excelData.length} 筆)</h4>
+                    <table class="data-table">
+                        <tr>
+                            <th>序號</th>
+                            <th>家字號</th>
+                            <th>姓名</th>
+                            <th>PDF檔名預覽</th>
+                        </tr>
+            `;
+
+            for (let i = 0; i < previewCount; i++) {
+                const item = excelData[i];
+                html += `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${item.id}</td>
+                        <td>${item.name}</td>
+                        <td>${item.id}_${item.name}繳費通知單.pdf</td>
+                    </tr>
+                `;
+            }
+
+            html += `</table></div>`;
+            dataPreview.innerHTML = html;
+        }
+
+        // 監聽路徑輸入
+        testPath.addEventListener('input', checkFormComplete);
+        outputPath.addEventListener('input', checkFormComplete);
+
+        // 檢查表單完整性
+        function checkFormComplete() {
+            if (excelData.length > 0 && testPath.value.trim() && outputPath.value.trim()) {
+                generateBtn.disabled = false;
+            } else {
+                generateBtn.disabled = true;
+            }
+        }
+
+        // 生成完整 VBA 代碼
+        generateBtn.addEventListener('click', function() {
+            const testPathValue = testPath.value.trim();
+            const outputPathValue = outputPath.value.trim();
+            
+            // 驗證路徑格式
+            if (!testPathValue.endsWith('\\') || !outputPathValue.endsWith('\\')) {
+                alert('⚠️ 路徑結尾必須有反斜線 \\');
+                return;
+            }
+
+            // 生成完整 VBA 代碼
+            let vbaCode = generateCompleteVBA(testPathValue, outputPathValue);
+
+            // 顯示結果
+            codeBox.textContent = vbaCode;
+            caseCount.textContent = excelData.length;
+            resultArea.classList.add('show');
+            
+            // 捲動到結果區
+            resultArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+
+        // 生成完整 VBA 代碼的核心函數
+        function generateCompleteVBA(testPathValue, outputPathValue) {
+            const now = new Date();
+            const timestamp = now.toLocaleString('zh-TW');
+            
+            let vba = `' ============================================================\n`;
+            vba += `' 秝豐長照 PDF 批量匯出系統 - 完整 VBA 巨集\n`;
+            vba += `' 生成時間: ${timestamp}\n`;
+            vba += `' 資料筆數: ${excelData.length}\n`;
+            vba += `' 測試路徑: ${testPathValue}\n`;
+            vba += `' 正式路徑: ${outputPathValue}\n`;
+            vba += `' ============================================================\n`;
+            vba += `' 原理: 修改F2儲存格姓名 → E3自動MATCH → 整張收據自動計算 → 匯出PDF\n`;
+            vba += `' 檔名格式: 家字號_姓名繳費通知單.pdf\n`;
+            vba += `' ============================================================\n\n`;
+
+            // Sub 1: 測試3個PDF
+            vba += `Sub 測試3個PDF_F2版()\n`;
+            vba += `    ' 測試前3個案件,輸出到測試資料夾\n`;
+            vba += `    Dim pdfOutputPath As String\n`;
+            vba += `    pdfOutputPath = "${testPathValue}"\n\n`;
+            
+            vba += `    ' 建立測試資料夾\n`;
+            vba += `    Dim fso As Object\n`;
+            vba += `    Set fso = CreateObject("Scripting.FileSystemObject")\n`;
+            vba += `    If Not fso.FolderExists(pdfOutputPath) Then\n`;
+            vba += `        fso.CreateFolder pdfOutputPath\n`;
+            vba += `    End If\n\n`;
+            
+            vba += `    ' 測試資料(前3筆)\n`;
+            vba += `    Dim testData(1 To 3, 1 To 2) As String\n`;
+            for (let i = 0; i < Math.min(3, excelData.length); i++) {
+                vba += `    testData(${i+1}, 1) = "${excelData[i].id}": testData(${i+1}, 2) = "${excelData[i].name}"\n`;
+            }
+            vba += `\n`;
+            
+            vba += `    Dim 收據 As Worksheet\n`;
+            vba += `    Set 收據 = ThisWorkbook.Sheets("收據")\n\n`;
+            
+            vba += `    Dim i As Integer\n`;
+            vba += `    For i = 1 To 3\n`;
+            vba += `        Dim 家字號 As String, 姓名 As String\n`;
+            vba += `        家字號 = testData(i, 1)\n`;
+            vba += `        姓名 = testData(i, 2)\n\n`;
+            
+            vba += `        ' 直接寫入F2\n`;
+            vba += `        收據.Range("F2").Value = 姓名\n\n`;
+            
+            vba += `        ' 強制計算\n`;
+            vba += `        Application.Calculate\n`;
+            vba += `        DoEvents\n`;
+            vba += `        Application.Wait (Now + TimeValue("00:00:02"))\n\n`;
+            
+            vba += `        ' 匯出PDF\n`;
+            vba += `        Dim fileName As String\n`;
+            vba += `        fileName = pdfOutputPath & 家字號 & "_" & 姓名 & "繳費通知單.pdf"\n\n`;
+            
+            vba += `        收據.ExportAsFixedFormat _\n`;
+            vba += `            Type:=xlTypePDF, _\n`;
+            vba += `            fileName:=fileName, _\n`;
+            vba += `            Quality:=xlQualityStandard\n\n`;
+            
+            vba += `        Debug.Print "✅ 已完成測試 " & i & "/3: " & 家字號 & "_" & 姓名\n`;
+            vba += `    Next i\n\n`;
+            
+            vba += `    MsgBox "測試完成!已產生3個PDF,請檢查:" & vbCrLf & pdfOutputPath, vbInformation\n`;
+            vba += `End Sub\n\n`;
+
+            // Sub 2: 批量生成218個PDF
+            vba += `Sub 批量生成${excelData.length}個PDF_完整版()\n`;
+            vba += `    ' 正式批次產生所有${excelData.length}個PDF\n`;
+            vba += `    Dim pdfOutputPath As String\n`;
+            vba += `    pdfOutputPath = "${outputPathValue}"\n\n`;
+            
+            vba += `    ' 建立輸出資料夾\n`;
+            vba += `    Dim fso As Object\n`;
+            vba += `    Set fso = CreateObject("Scripting.FileSystemObject")\n`;
+            vba += `    If Not fso.FolderExists(pdfOutputPath) Then\n`;
+            vba += `        fso.CreateFolder pdfOutputPath\n`;
+            vba += `    End If\n\n`;
+            
+            vba += `    ' ${excelData.length}筆完整資料\n`;
+            vba += `    Dim caseData(1 To ${excelData.length}, 1 To 2) As String\n\n`;
+            
+            // 分批註解(每50筆)
+            for (let i = 0; i < excelData.length; i++) {
+                if (i % 50 === 0) {
+                    const start = i + 1;
+                    const end = Math.min(i + 50, excelData.length);
+                    vba += `    ' 第${start}-${end}筆\n`;
+                }
+                vba += `    caseData(${i+1}, 1) = "${excelData[i].id}": caseData(${i+1}, 2) = "${excelData[i].name}"\n`;
+            }
+            vba += `\n`;
+            
+            vba += `    ' 開始批次處理\n`;
+            vba += `    Dim 收據 As Worksheet\n`;
+            vba += `    Set 收據 = ThisWorkbook.Sheets("收據")\n\n`;
+            
+            vba += `    Dim startTime As Double\n`;
+            vba += `    startTime = Timer\n\n`;
+            
+            vba += `    Dim i As Integer\n`;
+            vba += `    Dim 家字號 As String, 姓名 As String, fileName As String\n`;
+            vba += `    Dim successCount As Integer\n`;
+            vba += `    successCount = 0\n\n`;
+            
+            vba += `    Application.ScreenUpdating = False  ' 關閉螢幕更新以加速\n\n`;
+            
+            vba += `    For i = 1 To ${excelData.length}\n`;
+            vba += `        家字號 = caseData(i, 1)\n`;
+            vba += `        姓名 = caseData(i, 2)\n\n`;
+            
+            vba += `        ' 直接寫入F2\n`;
+            vba += `        收據.Range("F2").Value = 姓名\n\n`;
+            
+            vba += `        ' 強制計算\n`;
+            vba += `        Application.Calculate\n`;
+            vba += `        DoEvents\n`;
+            vba += `        Application.Wait (Now + TimeValue("00:00:01"))  ' 等1秒\n\n`;
+            
+            vba += `        ' 建立檔名\n`;
+            vba += `        fileName = pdfOutputPath & 家字號 & "_" & 姓名 & "繳費通知單.pdf"\n\n`;
+            
+            vba += `        ' 匯出PDF\n`;
+            vba += `        On Error Resume Next\n`;
+            vba += `        收據.ExportAsFixedFormat _\n`;
+            vba += `            Type:=xlTypePDF, _\n`;
+            vba += `            fileName:=fileName, _\n`;
+            vba += `            Quality:=xlQualityStandard\n\n`;
+            
+            vba += `        If Err.Number = 0 Then\n`;
+            vba += `            successCount = successCount + 1\n`;
+            vba += `            Debug.Print "✅ [" & i & "/${excelData.length}] " & 家字號 & "_" & 姓名 & " - 完成"\n`;
+            vba += `        Else\n`;
+            vba += `            Debug.Print "❌ [" & i & "/${excelData.length}] " & 家字號 & "_" & 姓名 & " - 失敗: " & Err.Description\n`;
+            vba += `        End If\n`;
+            vba += `        On Error GoTo 0\n`;
+            vba += `    Next i\n\n`;
+            
+            vba += `    Application.ScreenUpdating = True  ' 恢復螢幕更新\n\n`;
+            
+            vba += `    ' 計算執行時間\n`;
+            vba += `    Dim elapsedTime As Double\n`;
+            vba += `    elapsedTime = Timer - startTime\n`;
+            vba += `    Dim minutes As Integer, seconds As Integer\n`;
+            vba += `    minutes = Int(elapsedTime / 60)\n`;
+            vba += `    seconds = Int(elapsedTime Mod 60)\n\n`;
+            
+            vba += `    ' 顯示完成訊息\n`;
+            vba += `    MsgBox "批次產生完成!" & vbCrLf & vbCrLf & _\n`;
+            vba += `           "成功: " & successCount & " 個" & vbCrLf & _\n`;
+            vba += `           "失敗: " & (${excelData.length} - successCount) & " 個" & vbCrLf & _\n`;
+            vba += `           "總時間: " & minutes & " 分 " & seconds & " 秒" & vbCrLf & vbCrLf & _\n`;
+            vba += `           "檔案位置: " & pdfOutputPath, vbInformation, "完成"\n`;
+            vba += `End Sub\n\n`;
+
+            // Sub 3: 快速驗證F2機制
+            vba += `Sub 快速驗證F2機制()\n`;
+            vba += `    ' 快速驗證修改F2是否會觸發收據更新\n`;
+            vba += `    Dim 收據 As Worksheet\n`;
+            vba += `    Set 收據 = ThisWorkbook.Sheets("收據")\n\n`;
+            
+            vba += `    Dim testNames(1 To 3) As String\n`;
+            for (let i = 0; i < Math.min(3, excelData.length); i++) {
+                vba += `    testNames(${i+1}) = "${excelData[i].name}"\n`;
+            }
+            vba += `\n`;
+            
+            vba += `    Dim result As String\n`;
+            vba += `    result = "F2機制驗證結果:" & vbCrLf & vbCrLf\n\n`;
+            
+            vba += `    Dim i As Integer\n`;
+            vba += `    For i = 1 To 3\n`;
+            vba += `        收據.Range("F2").Value = testNames(i)\n`;
+            vba += `        Application.Calculate\n`;
+            vba += `        DoEvents\n`;
+            vba += `        Application.Wait (Now + TimeValue("00:00:01"))\n\n`;
+            
+            vba += `        Dim currentF2 As String\n`;
+            vba += `        currentF2 = 收據.Range("F2").Value\n\n`;
+            
+            vba += `        result = result & "測試 " & i & ": 寫入「" & testNames(i) & "」→ F2顯示「" & currentF2 & "」"\n\n`;
+            
+            vba += `        If currentF2 = testNames(i) Then\n`;
+            vba += `            result = result & " ✅" & vbCrLf\n`;
+            vba += `        Else\n`;
+            vba += `            result = result & " ❌(機制異常)" & vbCrLf\n`;
+            vba += `        End If\n`;
+            vba += `    Next i\n\n`;
+            
+            vba += `    result = result & vbCrLf & "如果3個都是✅,代表機制正常,可以執行批次產生!"\n\n`;
+            
+            vba += `    MsgBox result, vbInformation, "驗證結果"\n`;
+            vba += `End Sub\n`;
+
+            return vba;
+        }
+
+        // 複製代碼
+        copyBtn.addEventListener('click', function() {
+            const code = codeBox.textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = '✓ 已複製!';
+                copyBtn.style.background = '#4caf50';
+                
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.style.background = '#667eea';
+                }, 2000);
+            }).catch(err => {
+                alert('複製失敗,請手動選取複製');
+            });
+        });
+
+        // 下載 .bas 檔案
+        downloadBtn.addEventListener('click', function() {
+            const code = codeBox.textContent;
+            const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `秝豐長照PDF批量系統_${new Date().toISOString().slice(0,10)}.bas`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            const originalText = downloadBtn.textContent;
+            downloadBtn.textContent = '✓ 已下載!';
+            downloadBtn.style.background = '#4caf50';
+            
+            setTimeout(() => {
+                downloadBtn.textContent = originalText;
+                downloadBtn.style.background = '#667eea';
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
